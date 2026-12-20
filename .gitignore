@@ -1,0 +1,8 @@
+# Xcode
+*.xcodeproj/
+*.xcworkspace/
+build/
+dist/
+DerivedData/
+*.ipa
+.DS_Store
