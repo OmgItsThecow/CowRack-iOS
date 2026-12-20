@@ -80,9 +80,10 @@ final class CoreMidiManager: ObservableObject {
                     onNoteOff?(data1)
                 }
             }
-            withUnsafePointer(to: &packet) { ptr in
-                packet = MIDIEventPacketNext(ptr).pointee
+            let nextPacket = withUnsafePointer(to: &packet) { ptr in
+                MIDIEventPacketNext(ptr).pointee
             }
+            packet = nextPacket
         }
     }
 }
