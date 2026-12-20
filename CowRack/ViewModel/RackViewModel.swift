@@ -29,6 +29,11 @@ final class RackViewModel: ObservableObject {
         }
     }
 
+    deinit {
+        scopeTimer?.invalidate()
+        audioEngine.stop()
+    }
+
     func toggleAudio() {
         if isPlaying {
             audioEngine.stop()

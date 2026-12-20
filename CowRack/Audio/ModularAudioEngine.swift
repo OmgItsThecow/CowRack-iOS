@@ -22,10 +22,64 @@ final class ModularAudioEngine {
     // Scope waveform snapshot
     private var scopeBuffer: [Float] = Array(repeating: 0, count: 128)
     private var scopeWriteIdx = 0
+    private var scopeDecimCounter = 0
+    private var hasScopeModule = false
 
     init() {
         configureAudioSession()
+        observeAudioNotifications()
     }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    private func observeAudioNotifications() {
+        #if os(iOS)
+        let nc = NotificationCenter.default
+        nc.addObserver(
+            self,
+            selector: #selector(handleInterruption(_:)),
+            name: AVAudioSession.interruptionNotification,
+            object: nil
+        )
+        nc.addObserver(
+            self,
+            selector: #selector(handleConfigurationChange(_:)),
+            name: .AVAudioEngineConfigurationChange,
+            object: engine
+        )
+        #endif
+    }
+
+    #if os(iOS)
+    @objc private func handleInterruption(_ notification: Notification) {
+        guard let info = notification.userInfo,
+              let typeRaw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: typeRaw) else { return }
+
+        if type == .ended, isRunning {
+            do {
+                try AVAudioSession.sharedInstance().setActive(true)
+                try engine.start()
+            } catch {
+                print("CowRack failed to restart after interruption: \(error)")
+            }
+        }
+    }
+
+    @objc private func handleConfigurationChange(_ notification: Notification) {
+        guard isRunning else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.isRunning else { return }
+            do {
+                try self.engine.start()
+            } catch {
+                print("CowRack failed to restart after config change: \(error)")
+            }
+        }
+    }
+    #endif
 
     private func configureAudioSession() {
         #if os(iOS)
@@ -46,17 +100,21 @@ final class ModularAudioEngine {
 
         var newModules: [String: RuntimeModule] = [:]
         var outId: String?
+        var foundScope = false
         for m in patch.modules {
             let rt = RuntimeModule(instance: m, sampleRate: Float(sampleRate))
             newModules[m.id] = rt
             if m.type == .out {
                 outId = m.id
+            } else if m.type == .scope {
+                foundScope = true
             }
         }
         modules = newModules
         orderedIds = patch.modules.map { $0.id }
         activePatchCables = patch.cables
         outModuleId = outId
+        hasScopeModule = foundScope
     }
 
     func updateParam(moduleId: String, paramId: String, value: Float) {
@@ -144,12 +202,12 @@ final class ModularAudioEngine {
         }
 
         // 2. Tick each module
+        var scopeSample: Float? = nil
         for id in orderedIds {
             guard let mod = modules[id] else { continue }
             mod.process(sr: Float(sampleRate), midiNote: midiNote, midiGate: midiGate, midiVel: midiVelocity)
             if mod.type == .scope {
-                scopeBuffer[scopeWriteIdx] = mod.outputs["out"] ?? 0
-                scopeWriteIdx = (scopeWriteIdx + 1) % scopeBuffer.count
+                scopeSample = mod.outputs["out"] ?? 0
             }
         }
 
@@ -165,10 +223,12 @@ final class ModularAudioEngine {
         let l = tanhf(inL * drive) * vol * 0.65
         let r = tanhf(inR * drive) * vol * 0.65
 
-        if scopeWriteIdx % 4 == 0 && !orderedIds.contains(where: { modules[$0]?.type == .scope }) {
-            scopeBuffer[scopeWriteIdx] = (l + r) * 0.5
+        scopeDecimCounter += 1
+        if scopeDecimCounter >= 4 {
+            scopeDecimCounter = 0
+            scopeBuffer[scopeWriteIdx] = hasScopeModule ? (scopeSample ?? 0) : ((l + r) * 0.5)
+            scopeWriteIdx = (scopeWriteIdx + 1) % scopeBuffer.count
         }
-        scopeWriteIdx = (scopeWriteIdx + 1) % scopeBuffer.count
 
         return (l, r)
     }

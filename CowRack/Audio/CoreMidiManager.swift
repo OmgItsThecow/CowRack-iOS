@@ -61,29 +61,22 @@ final class CoreMidiManager: ObservableObject {
     }
 
     private func handleEventList(_ eventListPtr: UnsafePointer<MIDIEventList>) {
-        let list = eventListPtr.pointee
-        var packet = list.packet
-        for _ in 0..<list.numPackets {
-            let word = packet.words.0
+        for packetPtr in eventListPtr.unsafeSequence() {
+            let word = packetPtr.pointee.words.0
             let messageType = (word >> 28) & 0xF
-            if messageType == 0x2 { // MIDI 1.0 Channel Voice
-                let status = UInt8((word >> 16) & 0xF0)
-                let data1 = UInt8((word >> 8) & 0x7F)
-                let data2 = UInt8(word & 0x7F)
+            guard messageType == 0x2 else { continue }
+            let status = UInt8((word >> 16) & 0xF0)
+            let data1 = UInt8((word >> 8) & 0x7F)
+            let data2 = UInt8(word & 0x7F)
 
-                if status == 0x90 && data2 > 0 {
-                    onNoteOn?(data1, data2)
-                    DispatchQueue.main.async {
-                        self.lastNoteDescription = "Note \(data1) vel \(data2)"
-                    }
-                } else if status == 0x80 || (status == 0x90 && data2 == 0) {
-                    onNoteOff?(data1)
+            if status == 0x90 && data2 > 0 {
+                onNoteOn?(data1, data2)
+                DispatchQueue.main.async { [weak self] in
+                    self?.lastNoteDescription = "Note \(data1) vel \(data2)"
                 }
+            } else if status == 0x80 || (status == 0x90 && data2 == 0) {
+                onNoteOff?(data1)
             }
-            let nextPacket = withUnsafePointer(to: &packet) { ptr in
-                MIDIEventPacketNext(ptr).pointee
-            }
-            packet = nextPacket
         }
     }
 }
