@@ -15,10 +15,15 @@ Native iOS **Eurorack modular synthesizer** built with **SwiftUI**, **AVAudioEng
 - **5 Factory Racks**: *Acid 303 Squelch*, *Berlin Supersaw*, *Ambient Pluck*, *FM Electro Bass*, and *CoreMIDI Lead*.
 - **On-Screen Mini Keyboard & CoreMIDI**: Play notes directly from touch or any connected hardware/virtual MIDI controller.
 
+## Downloads & Supported Platforms
+- **Latest Release**: [`v1.0.3`](https://github.com/OmgItsThecow/CowRack-iOS/releases/latest)
+- **Artifact**: Unsigned `CowRack-v*.ipa` (iOS 16.0+, iPhone & iPad)
+- **Install**: Sideload with **AltStore**, **SideStore**, **Sideloadly**, or **TrollStore**.
+
 ## Build & Install
 
 ### Automated Builds (GitHub Actions)
-Every push to `main` builds an unsigned `.ipa` on `macos-latest` and publishes it to **Releases**. Install it on iPhone or iPad with **AltStore**, **SideStore**, **Sideloadly**, or **TrollStore**.
+Every push to `main` builds an unsigned `.ipa` on `macos-latest` (`build-ios.yml`) and publishes it to [**Releases**](https://github.com/OmgItsThecow/CowRack-iOS/releases/latest).
 
 ### Local Build (macOS)
 ```bash
@@ -26,6 +31,10 @@ brew install xcodegen
 xcodegen generate
 open CowRack.xcodeproj
 ```
+Requires Xcode 16+, Swift 5.9, and iOS 16.0+ deployment target.
+
+## Part of the Cow Music Suite
+Explore the rest of the suite at [omgitsthecow.github.io](https://omgitsthecow.github.io).
 
 ## License
 Copyright (C) 2026 **OmgItsThecow** — Licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [`LICENSE`](LICENSE).
