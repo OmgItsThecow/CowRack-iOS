@@ -1,3 +1,5 @@
+[English](README.md) | [Español](README.es.md)
+
 # CowRack Modular Synth for iOS
 
 Native iOS **Eurorack modular synthesizer** built with **SwiftUI**, **AVAudioEngine**, and **CoreMIDI** — the iOS port of [CowRack](https://github.com/OmgItsThecow/CowRack), following the same XcodeGen + unsigned `.ipa` CI structure as [CowDrums-iOS](https://github.com/OmgItsThecow/CowDrums-iOS).
